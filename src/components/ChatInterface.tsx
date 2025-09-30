@@ -295,6 +295,10 @@ export default function ChatInterface() {
     const stored = localStorage.getItem('enabledModels');
     return stored ? JSON.parse(stored) : POPULAR_MODELS.map(m => m.value);
   });
+  const [customModels, setCustomModels] = useState<any[]>(() => {
+    const saved = localStorage.getItem('customModels');
+    return saved ? JSON.parse(saved) : [];
+  });
   const [sessionTokens, setSessionTokens] = useState(0);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -330,6 +334,11 @@ export default function ChatInterface() {
   useEffect(() => {
     localStorage.setItem('enabledModels', JSON.stringify(enabledModels));
   }, [enabledModels]);
+
+  // Save custom models to localStorage whenever it changes
+  useEffect(() => {
+    localStorage.setItem('customModels', JSON.stringify(customModels));
+  }, [customModels]);
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({
       behavior: 'smooth'
@@ -350,9 +359,12 @@ export default function ChatInterface() {
     setStreamingMessageId(null);
   };
 
+  // Merge ALL_MODELS with custom models
+  const allModelsWithCustom = [...ALL_MODELS, ...customModels];
+
   // Filter models based on enabled models
   const filteredModelsData = Object.fromEntries(Object.entries(MODELS_DATA).map(([provider, categories]) => [provider, Object.fromEntries(Object.entries(categories).map(([category, models]) => [category, models.filter(model => enabledModels.includes(model.value))]).filter(([, models]) => models.length > 0))]).filter(([, categories]) => Object.keys(categories).length > 0));
-  const filteredAllModels = ALL_MODELS.filter(model => enabledModels.includes(model.value));
+  const filteredAllModels = allModelsWithCustom.filter(model => enabledModels.includes(model.value));
   const filteredPopularModels = POPULAR_MODELS.filter(model => enabledModels.includes(model.value));
   const handleSendMessage = async () => {
     if (!inputValue.trim() || isLoading) return;
@@ -457,7 +469,7 @@ export default function ChatInterface() {
               <Button variant="outline" size="icon" className="h-8 w-8 sm:h-10 sm:w-10" onClick={handleNewChat} title="New Chat">
                 <Paintbrush className="h-3 w-3 sm:h-4 sm:w-4" />
               </Button>
-              <SettingsDialog modelsData={MODELS_DATA} allModels={ALL_MODELS} enabledModels={enabledModels} onEnabledModelsChange={setEnabledModels} allModelValues={ALL_MODEL_VALUES} />
+              <SettingsDialog modelsData={MODELS_DATA} allModels={allModelsWithCustom} enabledModels={enabledModels} onEnabledModelsChange={setEnabledModels} allModelValues={ALL_MODEL_VALUES} customModels={customModels} onCustomModelsChange={setCustomModels} />
               <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-10 sm:w-10" onClick={async () => {
               await window.puter.auth.signOut();
               navigate('/auth');

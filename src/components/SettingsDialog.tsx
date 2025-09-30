@@ -32,6 +32,8 @@ interface SettingsDialogProps {
   enabledModels: string[];
   onEnabledModelsChange: (enabledModels: string[]) => void;
   allModelValues: string[];
+  customModels: Model[];
+  onCustomModelsChange: (customModels: Model[]) => void;
 }
 const getProviderColor = (provider: string) => {
   const colors = {
@@ -49,7 +51,9 @@ export function SettingsDialog({
   allModels,
   enabledModels,
   onEnabledModelsChange,
-  allModelValues
+  allModelValues,
+  customModels,
+  onCustomModelsChange
 }: SettingsDialogProps) {
   const [openProviders, setOpenProviders] = useState<Set<string>>(new Set(['OpenAI']));
   const [isDarkMode, setIsDarkMode] = useState(() => {
@@ -64,10 +68,6 @@ export function SettingsDialog({
   const [showAddModel, setShowAddModel] = useState(false);
   const [newModelId, setNewModelId] = useState('');
   const [newModelProvider, setNewModelProvider] = useState('');
-  const [customModels, setCustomModels] = useState<Model[]>(() => {
-    const saved = localStorage.getItem('customModels');
-    return saved ? JSON.parse(saved) : [];
-  });
   const [userName, setUserName] = useState(() => {
     return localStorage.getItem('userName') || '';
   });
@@ -108,8 +108,7 @@ export function SettingsDialog({
         description: 'Custom user-added model'
       };
       const updatedCustomModels = [...customModels, newModel];
-      setCustomModels(updatedCustomModels);
-      localStorage.setItem('customModels', JSON.stringify(updatedCustomModels));
+      onCustomModelsChange(updatedCustomModels);
 
       // Add to enabled models
       onEnabledModelsChange([...enabledModels, newModel.value]);
@@ -119,40 +118,27 @@ export function SettingsDialog({
     }
   };
   const getAllModelsWithCustom = () => {
-    const baseModels = ALL_MODEL_VALUES.map(value => ({
-      value,
-      label: value,
-      provider: value.includes('/') ? value.split('/')[0] : 'Unknown',
-      category: 'Standard'
-    }));
-    return [...baseModels, ...customModels];
+    // allModels already includes custom models from parent
+    return allModels;
   };
   const getModelsDataWithCustom = () => {
     const allModelsWithCustom = getAllModelsWithCustom();
-    const grouped: ModelsData = {};
+    const grouped: ModelsData = { ...modelsData };
     
-    // Sort custom models to appear at top
-    const sortedModels = allModelsWithCustom.sort((a, b) => {
-      if (a.category === 'Custom' && b.category !== 'Custom') return -1;
-      if (a.category !== 'Custom' && b.category === 'Custom') return 1;
-      return 0;
-    });
-    
-    sortedModels.forEach(model => {
+    // Add custom models to the grouped data
+    customModels.forEach(model => {
       const provider = model.provider || 'Unknown';
-      const category = model.category || 'Standard';
+      const category = model.category || 'Custom';
       
-      // Group openrouter models together
-      const finalProvider = model.value.startsWith('openrouter:') ? 'OpenRouter' : provider;
-      
-      if (!grouped[finalProvider]) {
-        grouped[finalProvider] = {};
+      if (!grouped[provider]) {
+        grouped[provider] = {};
       }
-      if (!grouped[finalProvider][category]) {
-        grouped[finalProvider][category] = [];
+      if (!grouped[provider][category]) {
+        grouped[provider][category] = [];
       }
-      grouped[finalProvider][category].push(model);
+      grouped[provider][category].push(model);
     });
+    
     return grouped;
   };
   const toggleProvider = (provider: string) => {
@@ -210,8 +196,7 @@ export function SettingsDialog({
           }));
           
           const updatedCustomModels = [...customModels, ...newCustomModels];
-          setCustomModels(updatedCustomModels);
-          localStorage.setItem('customModels', JSON.stringify(updatedCustomModels));
+          onCustomModelsChange(updatedCustomModels);
           
           // Add to enabled models
           onEnabledModelsChange([...enabledModels, ...newModels]);
