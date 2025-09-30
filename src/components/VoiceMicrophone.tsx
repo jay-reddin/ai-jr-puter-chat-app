@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Mic, MicOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
 
 // Declare puter as a global variable
 declare global {
@@ -91,6 +92,11 @@ export function VoiceMicrophone({ onTranscript, isLoading }: VoiceMicrophoneProp
 
   const transcribeAudio = async (audioBlob: Blob) => {
     try {
+      toast({
+        title: "Processing audio",
+        description: "Transcribing your voice input...",
+      });
+
       // Convert blob to ArrayBuffer then to base64
       const arrayBuffer = await audioBlob.arrayBuffer();
       const uint8Array = new Uint8Array(arrayBuffer);
@@ -104,33 +110,30 @@ export function VoiceMicrophone({ onTranscript, isLoading }: VoiceMicrophoneProp
       
       const base64Audio = btoa(binary);
       
-      try {
-        // Use Puter's AI for speech recognition
-        // Note: We'll need to implement proper speech-to-text when API is available
-        // For now, simulate transcription
-        const mockTranscription = "Hello, this is a test transcription. Speech-to-text is not yet fully implemented with Puter AI.";
-        
-        setTimeout(() => {
-          onTranscript(mockTranscription);
-          toast({
-            title: "Voice processed",
-            description: "Your message has been transcribed (demo mode).",
-          });
-        }, 1000);
-        
-      } catch (error) {
-        console.error('Error transcribing audio:', error);
-        toast({
-          title: "Transcription failed",
-          description: "Could not process your voice input. Please try typing instead.",
-          variant: "destructive",
-        });
+      // Call Supabase edge function for transcription
+      const { data, error } = await supabase.functions.invoke('transcribe-audio', {
+        body: { audio: base64Audio }
+      });
+
+      if (error) {
+        throw error;
       }
+
+      if (data?.text) {
+        onTranscript(data.text);
+        toast({
+          title: "Voice processed",
+          description: "Your message has been transcribed successfully.",
+        });
+      } else {
+        throw new Error('No transcription text received');
+      }
+        
     } catch (error) {
-      console.error('Error processing audio:', error);
+      console.error('Error transcribing audio:', error);
       toast({
-        title: "Audio processing failed",
-        description: "Could not process your voice input.",
+        title: "Transcription failed",
+        description: "Could not process your voice input. Please try typing instead.",
         variant: "destructive",
       });
     }

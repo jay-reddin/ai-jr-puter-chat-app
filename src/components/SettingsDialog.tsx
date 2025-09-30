@@ -13,6 +13,7 @@ import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ALL_MODEL_VALUES } from '@/data/models';
+import { useToast } from '@/hooks/use-toast';
 interface Model {
   value: string;
   label: string;
@@ -74,6 +75,7 @@ export function SettingsDialog({
     return localStorage.getItem('userAvatar') || '';
   });
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const { toast } = useToast();
   useEffect(() => {
     if (isDarkMode) {
       document.documentElement.classList.add('dark');
@@ -194,35 +196,44 @@ export function SettingsDialog({
       const response = await fetch('https://api.puter.com/puterai/chat/models/');
       const data = await response.json();
       
-      if (data && Array.isArray(data)) {
+      if (data && Array.isArray(data.models)) {
         const currentModels = getAllModelsWithCustom().map(m => m.value);
-        const newModels = data.filter((model: string) => !currentModels.includes(model));
+        const newModels = data.models.filter((model: string) => !currentModels.includes(model));
         
         if (newModels.length > 0) {
-          const confirmed = confirm(`Found ${newModels.length} new models. Add them to your list?`);
-          if (confirmed) {
-            const newCustomModels = newModels.map((modelValue: string) => ({
-              value: modelValue,
-              label: modelValue,
-              provider: modelValue.includes('/') ? modelValue.split('/')[0] : 'Unknown',
-              category: 'API',
-              description: 'Newly discovered model'
-            }));
-            
-            const updatedCustomModels = [...customModels, ...newCustomModels];
-            setCustomModels(updatedCustomModels);
-            localStorage.setItem('customModels', JSON.stringify(updatedCustomModels));
-            
-            // Add to enabled models
-            onEnabledModelsChange([...enabledModels, ...newModels]);
-          }
+          const newCustomModels = newModels.map((modelValue: string) => ({
+            value: modelValue,
+            label: modelValue,
+            provider: modelValue.includes('/') ? modelValue.split('/')[0] : 'Unknown',
+            category: 'API',
+            description: 'Newly discovered model'
+          }));
+          
+          const updatedCustomModels = [...customModels, ...newCustomModels];
+          setCustomModels(updatedCustomModels);
+          localStorage.setItem('customModels', JSON.stringify(updatedCustomModels));
+          
+          // Add to enabled models
+          onEnabledModelsChange([...enabledModels, ...newModels]);
+          
+          toast({
+            title: 'Models refreshed successfully',
+            description: `Added ${newModels.length} new models to your list.`,
+          });
         } else {
-          alert('No new models found.');
+          toast({
+            title: 'Models are up to date',
+            description: 'No new models found.',
+          });
         }
       }
     } catch (error) {
       console.error('Error fetching models:', error);
-      alert('Failed to refresh models. Please try again.');
+      toast({
+        title: 'Failed to refresh models',
+        description: 'Please check your connection and try again.',
+        variant: 'destructive',
+      });
     } finally {
       setIsRefreshing(false);
     }
@@ -294,28 +305,28 @@ export function SettingsDialog({
                   {Object.entries(getModelsDataWithCustom()).map(([provider, categories]) => <Collapsible key={provider} open={openProviders.has(provider)} onOpenChange={() => toggleProvider(provider)}>
                       <CollapsibleTrigger asChild>
                         <Button variant="ghost" className="w-full justify-between p-3 h-auto font-semibold border border-border">
-                          <div className="flex items-center gap-3">
-                            <Badge variant="secondary" className={getProviderColor(provider)}>
+                          <div className="flex items-center gap-2 min-w-0 flex-1">
+                            <Badge variant="secondary" className={`${getProviderColor(provider)} shrink-0`}>
                               {provider}
                             </Badge>
-                            <span className="text-sm">
+                            <span className="text-sm truncate">
                               {Object.values(categories).reduce((acc: number, models: Model[]) => acc + models.length, 0)} models
                             </span>
                           </div>
-                          <div className="flex items-center gap-2">
-                            <Button variant="outline" size="sm" className="h-6 text-xs" onClick={e => {
+                          <div className="flex items-center gap-2 shrink-0">
+                            <Button variant="outline" size="sm" className="h-6 text-xs px-2" onClick={e => {
                           e.stopPropagation();
                           selectAllForProvider(provider);
                         }}>
                               All
                             </Button>
-                            <Button variant="outline" size="sm" className="h-6 text-xs" onClick={e => {
+                            <Button variant="outline" size="sm" className="h-6 text-xs px-2" onClick={e => {
                           e.stopPropagation();
                           deselectAllForProvider(provider);
                         }}>
                               None
                             </Button>
-                            <div className={`transform transition-transform ${openProviders.has(provider) ? 'rotate-90' : ''}`}>
+                            <div className={`transform transition-transform shrink-0 ${openProviders.has(provider) ? 'rotate-90' : ''}`}>
                               <span>▶</span>
                             </div>
                           </div>
