@@ -290,7 +290,7 @@ export function SettingsDialog({
                 <div className="space-y-4">
                   {Object.entries(getModelsDataWithCustom()).map(([provider, categories]) => <Collapsible key={provider} open={openProviders.has(provider)} onOpenChange={() => toggleProvider(provider)}>
                       <CollapsibleTrigger asChild>
-                        <Button variant="ghost" className="w-full justify-between p-2 sm:p-3 h-auto font-semibold border border-border flex-col sm:flex-row items-start sm:items-center">
+                        <Button variant="ghost" className="w-full max-w-full box-border overflow-hidden justify-between p-2 sm:p-3 h-auto font-semibold border border-border rounded-md flex-col sm:flex-row items-start sm:items-center">
                           <div className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden w-full">
                             <Badge variant="secondary" className={`${getProviderColor(provider)} shrink-0 text-xs`}>
                               {provider}
