@@ -290,8 +290,8 @@ export function SettingsDialog({
                 <div className="space-y-4">
                   {Object.entries(getModelsDataWithCustom()).map(([provider, categories]) => <Collapsible key={provider} open={openProviders.has(provider)} onOpenChange={() => toggleProvider(provider)}>
                       <CollapsibleTrigger asChild>
-                        <Button variant="ghost" className="w-full justify-between p-2 sm:p-3 h-auto font-semibold border border-border">
-                          <div className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
+                        <Button variant="ghost" className="w-full justify-between p-2 sm:p-3 h-auto font-semibold border border-border flex-col sm:flex-row items-start sm:items-center">
+                          <div className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden w-full">
                             <Badge variant="secondary" className={`${getProviderColor(provider)} shrink-0 text-xs`}>
                               {provider}
                             </Badge>
@@ -299,17 +299,27 @@ export function SettingsDialog({
                               {Object.values(categories).reduce((acc: number, models: Model[]) => acc + models.length, 0)} models
                             </span>
                           </div>
-                          <div className="flex items-center gap-1 sm:gap-2 shrink-0 ml-2">
-                            <Button variant="outline" size="sm" className="h-6 text-[10px] sm:text-xs px-1.5 sm:px-2" onClick={e => {
-                          e.stopPropagation();
-                          selectAllForProvider(provider);
-                        }}>
+                          <div className="flex items-center flex-wrap gap-1 sm:gap-2 w-full sm:w-auto ml-0 sm:ml-2 mt-2 sm:mt-0">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="h-6 text-[10px] sm:text-xs px-1.5 sm:px-2"
+                              onClick={e => {
+                                e.stopPropagation();
+                                selectAllForProvider(provider);
+                              }}
+                            >
                               All
                             </Button>
-                            <Button variant="outline" size="sm" className="h-6 text-[10px] sm:text-xs px-1.5 sm:px-2" onClick={e => {
-                          e.stopPropagation();
-                          deselectAllForProvider(provider);
-                        }}>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="h-6 text-[10px] sm:text-xs px-1.5 sm:px-2"
+                              onClick={e => {
+                                e.stopPropagation();
+                                deselectAllForProvider(provider);
+                              }}
+                            >
                               None
                             </Button>
                             <div className={`transform transition-transform shrink-0 ${openProviders.has(provider) ? 'rotate-90' : ''}`}>
