@@ -59,7 +59,8 @@ export default function Auth() {
         throw new Error('Puter SDK not loaded');
       }
       
-      await window.puter.auth.signIn();
+      // Use signIn with show_ui: false to prevent popup overlay
+      await window.puter.auth.signIn({ show_ui: false });
       
       // Check if sign in was successful
       const isSignedIn = await window.puter.auth.isSignedIn();
@@ -70,15 +71,13 @@ export default function Auth() {
         });
         navigate('/');
       } else {
-        throw new Error('Sign in was not completed');
+        // If not signed in, redirect to Puter's auth page directly
+        window.location.href = 'https://puter.com/login?redirect_uri=' + encodeURIComponent(window.location.origin);
       }
     } catch (error: any) {
       console.error('Sign in error:', error);
-      toast({
-        title: 'Error',
-        description: error.message || 'Failed to sign in. Please try again.',
-        variant: 'destructive'
-      });
+      // If there's an error, redirect to Puter's auth page
+      window.location.href = 'https://puter.com/login?redirect_uri=' + encodeURIComponent(window.location.origin);
     } finally {
       setLoading(false);
     }
