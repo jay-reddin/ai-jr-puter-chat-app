@@ -12,6 +12,10 @@ import { TokenUsageBar } from './TokenUsageBar';
 import { VoiceMicrophone } from './VoiceMicrophone';
 import { ALL_MODEL_VALUES } from '@/data/models';
 import { useToast } from '@/hooks/use-toast';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { MODELS_BY_PROVIDER } from '@/data/modelsByProvider';
 
 // Declare puter as a global variable
 declare global {
@@ -27,10 +31,40 @@ interface Message {
   isStreaming?: boolean;
   model?: string;
 }
-const MODELS_DATA = {
-  "OpenAI": {
-    "GPT-5 Series": [{
-      value: 'gpt-5-2025-08-07',
+// Build models data from provider mapping
+const MODELS_DATA = Object.fromEntries(
+  Object.entries(MODELS_BY_PROVIDER).map(([provider, list]) => [
+    provider,
+    {
+      'All Models': list.map((value) => ({
+        value,
+        label: value,
+        description: '',
+        provider,
+        category: 'All Models',
+      })),
+    },
+  ])
+);
+
+// Flatten all models for easy search
+const ALL_MODELS = Object.entries(MODELS_DATA).flatMap(([provider, categories]) =>
+  Object.entries(categories).flatMap(([category, models]) =>
+    models.map((model) => ({ ...model, provider, category }))
+  )
+);
+
+// Simple popular defaults (first item from some providers if available)
+const POPULAR_MODELS = [
+  'gpt-5-nano',
+  'claude-3-5-sonnet-latest',
+  'gemini-2.0-flash',
+  'grok-3-mini-fast',
+  'mistral-large-latest',
+  'deepseek-chat',
+]
+  .map((val) => ALL_MODELS.find((m) => m.value === val))
+  .filter(Boolean) as typeof ALL_MODELS;
       label: 'GPT-5 (2025-08-07)',
       description: 'Latest flagship model'
     }, {
@@ -286,6 +320,8 @@ const POPULAR_MODELS = [{
 }];
 export default function ChatInterface() {
   const [username, setUsername] = useState<string>('');
+  const [displayName, setDisplayName] = useState<string>('');
+  const [displayAvatar, setDisplayAvatar] = useState<string>('');
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -307,8 +343,40 @@ export default function ChatInterface() {
     toast
   } = useToast();
   useEffect(() => {
+    // Initialize display profile from localStorage
+    const initProfile = () => {
+      setDisplayName(localStorage.getItem('userName') || 'You');
+      setDisplayAvatar(localStorage.getItem('userAvatar') || '');
+    };
+    initProfile();
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === 'userName') setDisplayName(localStorage.getItem('userName') || 'You');
+      if (e.key === 'userAvatar') setDisplayAvatar(localStorage.getItem('userAvatar') || '');
+    };
+    window.addEventListener('storage', onStorage);
+
     // Check if user is signed in with Puter
     const checkAuth = async () => {
+      if (!window.puter) {
+        setTimeout(checkAuth, 100);
+        return;
+      }
+      const isSignedIn = await window.puter.auth.isSignedIn();
+      if (!isSignedIn) {
+        navigate('/auth');
+      } else {
+        try {
+          const user = await window.puter.auth.getUser();
+          setUsername(user.username || 'User');
+        } catch (error) {
+          console.error('Error getting user info:', error);
+          setUsername('User');
+        }
+      }
+    };
+    checkAuth();
+    return () => window.removeEventListener('storage', onStorage);
+  }, [navigate]);
       if (!window.puter) {
         setTimeout(checkAuth, 100);
         return;
@@ -532,11 +600,26 @@ export default function ChatInterface() {
                       <Bot className="h-4 w-4 text-white" />
                     </div>
                   </div>}
+                {message.role === 'user' && (
+                  <div className="flex-none">
+                    <Avatar className="h-8 w-8">
+                      {displayAvatar ? (
+                        <AvatarImage src={displayAvatar} alt={displayName || 'You'} />
+                      ) : (
+                        <AvatarFallback>{(displayName || 'Y').charAt(0).toUpperCase()}</AvatarFallback>
+                      )}
+                    </Avatar>
+                  </div>
+                )}
 
                 <Card className={`max-w-[85%] sm:max-w-[70%] ${message.role === 'user' ? 'bg-gradient-to-r from-primary to-accent text-primary-foreground' : 'bg-card border-border'}`}>
                   <CardContent className="p-3 sm:p-4">
                     <div className="prose prose-sm max-w-none dark:prose-invert text-sm sm:text-base">
-                      {message.content || message.isStreaming && <TypingIndicator />}
+                      {message.content ? (
+                        <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content}</ReactMarkdown>
+                      ) : (
+                        message.isStreaming && <TypingIndicator />
+                      )}
                     </div>
                     {message.isStreaming && message.content && <div className="mt-2">
                         <div className="inline-block w-2 h-4 bg-current animate-pulse" />

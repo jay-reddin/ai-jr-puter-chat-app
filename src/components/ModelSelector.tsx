@@ -94,7 +94,7 @@ export function ModelSelector({
           </Badge>
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-4xl max-h-[80vh] p-0">
+      <DialogContent className="sm:max-w-4xl w-[95vw] max-h-[80vh] p-0">
         <DialogHeader className="p-6 pb-0">
           <DialogTitle className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-primary" />

@@ -246,7 +246,7 @@ export function SettingsDialog({
           <Settings className="h-4 w-4" />
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-4xl max-h-[90vh] p-0">
+      <DialogContent className="sm:max-w-4xl w-[95vw] max-h-[90vh] p-0">
         <DialogHeader className="p-6 pb-0">
           <DialogTitle className="flex items-center gap-2">
             <Settings className="h-5 w-5 text-primary" />
@@ -387,19 +387,32 @@ export function SettingsDialog({
                     <User className="h-5 w-5" />
                     User Profile
                   </h3>
-                  <div className="flex items-center gap-4">
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
                     <Avatar className="h-16 w-16">
                       <AvatarImage src={userAvatar} alt={userName || "User"} />
                       <AvatarFallback>{userName ? userName.charAt(0).toUpperCase() : "U"}</AvatarFallback>
                     </Avatar>
-                    <div className="flex-1 space-y-2">
+                    <div className="flex-1 space-y-2 w-full">
                       <div>
                         <Label htmlFor="user-name">Name</Label>
                         <Input id="user-name" value={userName} onChange={e => setUserName(e.target.value)} placeholder="Enter your name" />
                       </div>
-                      <div>
+                      <div className="space-y-2">
                         <Label htmlFor="user-avatar">Avatar URL</Label>
                         <Input id="user-avatar" value={userAvatar} onChange={e => setUserAvatar(e.target.value)} placeholder="Enter avatar image URL" />
+                        <div>
+                          <Label htmlFor="user-avatar-file">Or upload avatar</Label>
+                          <Input id="user-avatar-file" type="file" accept="image/*" onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            if (!file) return;
+                            const reader = new FileReader();
+                            reader.onload = () => {
+                              const dataUrl = reader.result as string;
+                              setUserAvatar(dataUrl);
+                            };
+                            reader.readAsDataURL(file);
+                          }} />
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -408,22 +421,22 @@ export function SettingsDialog({
                 {/* App Details */}
                 <div className="space-y-4">
                   <h3 className="text-lg font-semibold">App Details</h3>
-                  <div className="grid grid-cols-2 gap-4 text-sm items-center justify-center ">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm items-center justify-center ">
                     <div className="flex-auto ">
-                      <span className="text-muted-foreground gap-1.5 ">Created by:</span>
-                      <a href="https://jayreddin.github.io" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline gap-1.5 ">
+                      <span className="text-muted-foreground mr-1">Created by:</span>
+                      <a href="https://jayreddin.github.io" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
                         Jamie Reddin
                       </a>
                     </div>
                     <div className="flex-auto ">
-                      <span className="text-muted-foreground gap-1.5 ">Powered by:</span>
+                      <span className="text-muted-foreground mr-1">Powered by:</span>
                       <a href="https://puter.com" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
                         Puter.com
                       </a>
                     </div>
                   </div>
                   <div className="text-center pt-2">
-                    <Badge variant="secondary">Version 1.2.0</Badge>
+                    <Badge variant="secondary">Version 1.5.0</Badge>
                   </div>
                 </div>
 
