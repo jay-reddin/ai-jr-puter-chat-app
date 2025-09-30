@@ -18,14 +18,20 @@ export default function Auth() {
   const { toast } = useToast();
 
   useEffect(() => {
-    // Check if user is already logged in
     const checkAuth = async () => {
-      if (window.puter && await window.puter.auth.isSignedIn()) {
-        navigate('/');
+      if (!window.puter) return;
+      
+      try {
+        const isSignedIn = await window.puter.auth.isSignedIn();
+        if (isSignedIn) {
+          navigate('/');
+        }
+      } catch (error) {
+        console.error('Error checking auth status:', error);
       }
     };
     
-    // Wait for puter to be available
+    // Wait for puter to be available and check auth
     const interval = setInterval(() => {
       if (window.puter) {
         clearInterval(interval);
@@ -33,23 +39,44 @@ export default function Auth() {
       }
     }, 100);
 
+    // Also listen for focus events (when user returns from popup)
+    const handleFocus = () => {
+      if (window.puter) {
+        checkAuth();
+      }
+    };
+
+    window.addEventListener('focus', handleFocus);
+
+      window.removeEventListener('focus', handleFocus);
     return () => clearInterval(interval);
   }, [navigate]);
 
   const handleSignIn = async () => {
     setLoading(true);
     try {
+      if (!window.puter) {
+        throw new Error('Puter SDK not loaded');
+      }
+      
       await window.puter.auth.signIn();
-      toast({
-        title: 'Welcome!',
-        description: 'Successfully signed in with Puter.'
-      });
-      navigate('/');
+      
+      // Check if sign in was successful
+      const isSignedIn = await window.puter.auth.isSignedIn();
+      if (isSignedIn) {
+        toast({
+          title: 'Welcome!',
+          description: 'Successfully signed in with Puter.'
+        });
+        navigate('/');
+      } else {
+        throw new Error('Sign in was not completed');
+      }
     } catch (error: any) {
       console.error('Sign in error:', error);
       toast({
         title: 'Error',
-        description: 'Failed to sign in. Please try again.',
+        description: error.message || 'Failed to sign in. Please try again.',
         variant: 'destructive'
       });
     } finally {
