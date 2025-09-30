@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Mic, MicOff } from 'lucide-react';
+import { Mic, MicOff, Volume2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -14,12 +14,14 @@ declare global {
 interface VoiceMicrophoneProps {
   onTranscript: (text: string) => void;
   isLoading: boolean;
+  lastMessage?: string;
 }
 
-export function VoiceMicrophone({ onTranscript, isLoading }: VoiceMicrophoneProps) {
+export function VoiceMicrophone({ onTranscript, isLoading, lastMessage }: VoiceMicrophoneProps) {
   const [isRecording, setIsRecording] = useState(false);
   const [mediaRecorder, setMediaRecorder] = useState<MediaRecorder | null>(null);
   const [audioChunks, setAudioChunks] = useState<Blob[]>([]);
+  const [isPlayingTTS, setIsPlayingTTS] = useState(false);
   const recordingRef = useRef<boolean>(false);
   const { toast } = useToast();
 
@@ -149,6 +151,37 @@ export function VoiceMicrophone({ onTranscript, isLoading }: VoiceMicrophoneProp
     }
   };
 
+  const handleTTSClick = async () => {
+    if (!lastMessage || isPlayingTTS) return;
+    
+    try {
+      setIsPlayingTTS(true);
+      
+      // Use Puter.js for text-to-speech
+      if (!window.puter) {
+        throw new Error('Puter is not available');
+      }
+      
+      const audio = await window.puter.ai.txt2speech(lastMessage);
+      await audio.play();
+      
+      toast({
+        title: "Audio played",
+        description: "The last AI response has been read aloud.",
+      });
+      
+    } catch (error) {
+      console.error('Error with text-to-speech:', error);
+      toast({
+        title: "TTS failed",
+        description: "Could not play the audio. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsPlayingTTS(false);
+    }
+  };
+
   // Cleanup on unmount
   useEffect(() => {
     return () => {
@@ -159,19 +192,33 @@ export function VoiceMicrophone({ onTranscript, isLoading }: VoiceMicrophoneProp
   }, [mediaRecorder]);
 
   return (
-    <Button
-      variant="ghost"
-      size="icon"
-      onClick={handleMicClick}
-      disabled={isLoading}
-      className={`h-9 w-9 ${isRecording ? 'text-red-500 animate-pulse' : 'text-muted-foreground hover:text-foreground'}`}
-      title={isRecording ? "Stop recording" : "Start voice input"}
-    >
-      {isRecording ? (
-        <MicOff className="h-4 w-4" />
-      ) : (
-        <Mic className="h-4 w-4" />
+    <div className="flex gap-1">
+      {lastMessage && (
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={handleTTSClick}
+          disabled={isLoading || isPlayingTTS}
+          className={`h-9 w-9 ${isPlayingTTS ? 'text-blue-500 animate-pulse' : 'text-muted-foreground hover:text-foreground'}`}
+          title={isPlayingTTS ? "Playing audio..." : "Read last message aloud"}
+        >
+          <Volume2 className="h-4 w-4" />
+        </Button>
       )}
-    </Button>
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={handleMicClick}
+        disabled={isLoading}
+        className={`h-9 w-9 ${isRecording ? 'text-red-500 animate-pulse' : 'text-muted-foreground hover:text-foreground'}`}
+        title={isRecording ? "Stop recording" : "Start voice input"}
+      >
+        {isRecording ? (
+          <MicOff className="h-4 w-4" />
+        ) : (
+          <Mic className="h-4 w-4" />
+        )}
+      </Button>
+    </div>
   );
 }

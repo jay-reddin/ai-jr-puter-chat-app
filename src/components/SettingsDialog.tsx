@@ -336,11 +336,11 @@ export function SettingsDialog({
                             <div className="grid gap-2">
                               {models.map((model: Model) => <div key={model.value} className="flex items-start space-x-2 sm:space-x-3 p-2 rounded-md border border-border hover:bg-accent/50">
                                   <Checkbox id={model.value} checked={enabledModels.includes(model.value)} onCheckedChange={checked => handleModelToggle(model.value, checked as boolean)} className="mt-0.5 flex-shrink-0" />
-                                  <div className="flex-1 min-w-0 overflow-hidden">
-                                    <label htmlFor={model.value} className="font-medium text-xs sm:text-sm cursor-pointer block truncate">
+                                  <div className="flex-1 min-w-0 overflow-hidden pr-2">
+                                    <label htmlFor={model.value} className="font-medium text-xs sm:text-sm cursor-pointer block break-all leading-tight">
                                       {model.label}
                                     </label>
-                                    <div className="text-[10px] sm:text-xs text-muted-foreground break-words">{model.description}</div>
+                                    <div className="text-[10px] sm:text-xs text-muted-foreground break-words leading-tight">{model.description}</div>
                                   </div>
                                 </div>)}
                             </div>

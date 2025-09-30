@@ -341,7 +341,7 @@ export default function ChatInterface() {
 
                 <Card className={`max-w-[85%] sm:max-w-[70%] ${message.role === 'user' ? 'bg-gradient-to-r from-primary to-accent text-primary-foreground' : 'bg-card border-border'}`}>
                   <CardContent className="p-3 sm:p-4">
-                    <div className="prose prose-sm max-w-none dark:prose-invert text-sm sm:text-base">
+                    <div className="prose prose-sm max-w-none dark:prose-invert text-sm sm:text-base prose-pre:bg-muted prose-pre:border prose-pre:border-border prose-pre:rounded-md prose-pre:p-3 prose-pre:overflow-x-auto prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:rounded prose-code:text-sm prose-code:font-mono">
                       {message.content ? (
                         <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content}</ReactMarkdown>
                       ) : (
@@ -387,11 +387,15 @@ export default function ChatInterface() {
             <TokenUsageBar currentMessageTokens={estimateTokens(inputValue)} sessionTokens={sessionTokens} />
           </div>
 
-          <div className="flex gap-2 sm:gap-3 items-end w-full">
+            <div className="flex gap-2 sm:gap-3 items-end w-full">
             <div className="flex-1 relative min-w-0">
-              <Input ref={inputRef} value={inputValue} onChange={e => setInputValue(e.target.value)} onKeyPress={handleKeyPress} onKeyDown={handleKeyDown} placeholder="Type your message..." className="pr-20 min-h-[44px] sm:min-h-[50px] text-sm sm:text-base resize-none bg-background border-border w-full" disabled={isLoading} autoFocus />
+              <Input ref={inputRef} value={inputValue} onChange={e => setInputValue(e.target.value)} onKeyPress={handleKeyPress} onKeyDown={handleKeyDown} placeholder="Type your message..." className="pr-24 min-h-[44px] sm:min-h-[50px] text-sm sm:text-base resize-none bg-background border-border w-full" disabled={isLoading} autoFocus />
               <div className="absolute right-2 top-1/2 -translate-y-1/2 flex gap-1">
-                <VoiceMicrophone onTranscript={handleVoiceTranscript} isLoading={isLoading} />
+                <VoiceMicrophone 
+                  onTranscript={handleVoiceTranscript} 
+                  isLoading={isLoading} 
+                  lastMessage={messages.filter(m => m.role === 'assistant').pop()?.content}
+                />
                 <Button onClick={handleSendMessage} disabled={!inputValue.trim() || isLoading} size="icon" className="h-7 w-7 sm:h-8 sm:w-8 bg-gradient-to-r from-primary to-accent hover:from-primary/90 hover:to-accent/90">
                   <Send className="h-3 w-3 sm:h-4 sm:w-4" />
                 </Button>
