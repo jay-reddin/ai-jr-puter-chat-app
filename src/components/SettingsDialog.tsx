@@ -246,41 +246,42 @@ export function SettingsDialog({
           <Settings className="h-4 w-4" />
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-4xl w-[95vw] max-h-[90vh] p-0">
-        <DialogHeader className="p-6 pb-0">
-          <DialogTitle className="flex items-center gap-2">
-            <Settings className="h-5 w-5 text-primary" />
-            Settings
+      <DialogContent className="sm:max-w-4xl w-[95vw] max-w-[95vw] max-h-[90vh] p-0 overflow-hidden">
+        <DialogHeader className="p-4 sm:p-6 pb-0">
+          <DialogTitle className="flex items-center gap-2 text-base sm:text-lg">
+            <Settings className="h-4 w-4 sm:h-5 sm:w-5 text-primary flex-shrink-0" />
+            <span className="truncate">Settings</span>
           </DialogTitle>
         </DialogHeader>
         
-        <Tabs defaultValue="models" className="flex-1">
-          <div className="px-6">
-            <TabsList className="grid w-full grid-cols-3">
-              <TabsTrigger value="models">Models</TabsTrigger>
-              <TabsTrigger value="app">App</TabsTrigger>
-              <TabsTrigger value="about">About</TabsTrigger>
+        <Tabs defaultValue="models" className="flex-1 overflow-hidden flex flex-col">
+          <div className="px-4 sm:px-6">
+            <TabsList className="grid w-full grid-cols-3 h-auto">
+              <TabsTrigger value="models" className="text-xs sm:text-sm px-2 py-2">Models</TabsTrigger>
+              <TabsTrigger value="app" className="text-xs sm:text-sm px-2 py-2">App</TabsTrigger>
+              <TabsTrigger value="about" className="text-xs sm:text-sm px-2 py-2">About</TabsTrigger>
             </TabsList>
           </div>
 
-          <TabsContent value="models" className="px-6 pb-6 mt-4">
+          <TabsContent value="models" className="px-4 sm:px-6 pb-4 sm:pb-6 mt-4 overflow-hidden">
             <div className="space-y-4">
-              <p className="text-muted-foreground text-center font-normal text-xs mb-4">
+              <p className="text-muted-foreground text-center font-normal text-xs mb-4 px-2">
                 Choose which AI models appear in your model selector dropdown. {enabledModels.length} models selected.
               </p>
               <div className="flex justify-center gap-2 flex-wrap">
-                <Button variant="outline" size="sm" onClick={selectAllModels}>
+                <Button variant="outline" size="sm" onClick={selectAllModels} className="text-xs h-8">
                   Select All
                 </Button>
-                <Button variant="outline" size="sm" onClick={deselectAllModels}>
+                <Button variant="outline" size="sm" onClick={deselectAllModels} className="text-xs h-8">
                   Deselect All
                 </Button>
-                <Button variant="outline" size="sm" onClick={() => setShowAddModel(true)} className="text-center justify-center">
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add Model
+                <Button variant="outline" size="sm" onClick={() => setShowAddModel(true)} className="text-xs h-8">
+                  <Plus className="h-3 w-3 sm:h-4 sm:w-4 mr-1 sm:mr-2 flex-shrink-0" />
+                  <span className="hidden sm:inline">Add Model</span>
+                  <span className="sm:hidden">Add</span>
                 </Button>
-                <Button variant="outline" size="sm" onClick={refreshModels} disabled={isRefreshing} className="text-center justify-center">
-                  <RefreshCw className={`h-4 w-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
+                <Button variant="outline" size="sm" onClick={refreshModels} disabled={isRefreshing} className="text-xs h-8">
+                  <RefreshCw className={`h-3 w-3 sm:h-4 sm:w-4 mr-1 sm:mr-2 flex-shrink-0 ${isRefreshing ? 'animate-spin' : ''}`} />
                   Refresh
                 </Button>
               </div>
@@ -289,47 +290,47 @@ export function SettingsDialog({
                 <div className="space-y-4">
                   {Object.entries(getModelsDataWithCustom()).map(([provider, categories]) => <Collapsible key={provider} open={openProviders.has(provider)} onOpenChange={() => toggleProvider(provider)}>
                       <CollapsibleTrigger asChild>
-                        <Button variant="ghost" className="w-full justify-between p-3 h-auto font-semibold border border-border">
-                          <div className="flex items-center gap-2 min-w-0 flex-1">
-                            <Badge variant="secondary" className={`${getProviderColor(provider)} shrink-0`}>
+                        <Button variant="ghost" className="w-full justify-between p-2 sm:p-3 h-auto font-semibold border border-border">
+                          <div className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
+                            <Badge variant="secondary" className={`${getProviderColor(provider)} shrink-0 text-xs`}>
                               {provider}
                             </Badge>
-                            <span className="text-sm truncate">
+                            <span className="text-xs sm:text-sm truncate">
                               {Object.values(categories).reduce((acc: number, models: Model[]) => acc + models.length, 0)} models
                             </span>
                           </div>
-                          <div className="flex items-center gap-2 shrink-0">
-                            <Button variant="outline" size="sm" className="h-6 text-xs px-2" onClick={e => {
+                          <div className="flex items-center gap-1 sm:gap-2 shrink-0 ml-2">
+                            <Button variant="outline" size="sm" className="h-6 text-[10px] sm:text-xs px-1.5 sm:px-2" onClick={e => {
                           e.stopPropagation();
                           selectAllForProvider(provider);
                         }}>
                               All
                             </Button>
-                            <Button variant="outline" size="sm" className="h-6 text-xs px-2" onClick={e => {
+                            <Button variant="outline" size="sm" className="h-6 text-[10px] sm:text-xs px-1.5 sm:px-2" onClick={e => {
                           e.stopPropagation();
                           deselectAllForProvider(provider);
                         }}>
                               None
                             </Button>
                             <div className={`transform transition-transform shrink-0 ${openProviders.has(provider) ? 'rotate-90' : ''}`}>
-                              <span>▶</span>
+                              <span className="text-xs">▶</span>
                             </div>
                           </div>
                         </Button>
                       </CollapsibleTrigger>
-                      <CollapsibleContent className="space-y-3 mt-2 ml-4">
+                      <CollapsibleContent className="space-y-3 mt-2 ml-2 sm:ml-4">
                         {Object.entries(categories).map(([category, models]: [string, Model[]]) => <div key={category} className="space-y-2">
-                            <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                            <h4 className="text-[10px] sm:text-xs font-medium text-muted-foreground uppercase tracking-wide">
                               {category}
                             </h4>
                             <div className="grid gap-2">
-                              {models.map((model: Model) => <div key={model.value} className="flex items-center space-x-3 p-2 rounded-md border border-border hover:bg-accent/50">
-                                  <Checkbox id={model.value} checked={enabledModels.includes(model.value)} onCheckedChange={checked => handleModelToggle(model.value, checked as boolean)} />
-                                  <div className="flex-1">
-                                    <label htmlFor={model.value} className="font-medium text-sm cursor-pointer">
+                              {models.map((model: Model) => <div key={model.value} className="flex items-start space-x-2 sm:space-x-3 p-2 rounded-md border border-border hover:bg-accent/50">
+                                  <Checkbox id={model.value} checked={enabledModels.includes(model.value)} onCheckedChange={checked => handleModelToggle(model.value, checked as boolean)} className="mt-0.5 flex-shrink-0" />
+                                  <div className="flex-1 min-w-0 overflow-hidden">
+                                    <label htmlFor={model.value} className="font-medium text-xs sm:text-sm cursor-pointer block truncate">
                                       {model.label}
                                     </label>
-                                    <div className="text-xs text-muted-foreground">{model.description}</div>
+                                    <div className="text-[10px] sm:text-xs text-muted-foreground break-words">{model.description}</div>
                                   </div>
                                 </div>)}
                             </div>
@@ -341,9 +342,9 @@ export function SettingsDialog({
             </div>
           </TabsContent>
 
-          <TabsContent value="app" className="px-6 pb-6 mt-4">
+          <TabsContent value="app" className="px-4 sm:px-6 pb-4 sm:pb-6 mt-4 overflow-hidden">
             <ScrollArea className="h-[50vh]">
-              <div className="space-y-6">
+              <div className="space-y-6 pr-4">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="dark-mode">Dark Mode</Label>
                   <Switch id="dark-mode" checked={isDarkMode} onCheckedChange={setIsDarkMode} />
@@ -378,9 +379,9 @@ export function SettingsDialog({
             </ScrollArea>
           </TabsContent>
 
-          <TabsContent value="about" className="px-6 pb-6 mt-4">
+          <TabsContent value="about" className="px-4 sm:px-6 pb-4 sm:pb-6 mt-4 overflow-hidden">
             <ScrollArea className="h-[50vh]">
-              <div className="space-y-6">
+              <div className="space-y-6 pr-4">
                 {/* User Profile Section */}
                 <div className="space-y-4">
                   <h3 className="text-lg font-semibold flex items-center gap-2">
@@ -388,11 +389,11 @@ export function SettingsDialog({
                     User Profile
                   </h3>
                   <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-                    <Avatar className="h-16 w-16">
+                    <Avatar className="h-16 w-16 flex-shrink-0">
                       <AvatarImage src={userAvatar} alt={userName || "User"} />
                       <AvatarFallback>{userName ? userName.charAt(0).toUpperCase() : "U"}</AvatarFallback>
                     </Avatar>
-                    <div className="flex-1 space-y-2 w-full">
+                    <div className="flex-1 space-y-2 w-full min-w-0">
                       <div>
                         <Label htmlFor="user-name">Name</Label>
                         <Input id="user-name" value={userName} onChange={e => setUserName(e.target.value)} placeholder="Enter your name" />
