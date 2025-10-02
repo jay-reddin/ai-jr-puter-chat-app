@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo, useCallback, memo } from 'react';
 import { Send, Bot, User, Sparkles, Paintbrush, LogOut } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -10,8 +10,10 @@ import { ModelSelector } from './ModelSelector';
 import { SettingsDialog } from './SettingsDialog';
 import { TokenUsageBar } from './TokenUsageBar';
 import { VoiceMicrophone } from './VoiceMicrophone';
+import { MessageItem } from './MessageItem';
 import { ALL_MODEL_VALUES } from '@/data/models';
 import { useToast } from '@/hooks/use-toast';
+import { usePerformanceMonitor } from '@/utils/performance';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -31,41 +33,47 @@ interface Message {
   isStreaming?: boolean;
   model?: string;
 }
-// Build models data from provider mapping
-const MODELS_DATA = Object.fromEntries(
-  Object.entries(MODELS_BY_PROVIDER).map(([provider, list]) => [
-    provider,
-    {
-      'All Models': list.map((value) => ({
-        value,
-        label: value,
-        description: '',
+// Memoized data processing for better performance
+const useModelsData = () => {
+  return useMemo(() => {
+    const modelsData = Object.fromEntries(
+      Object.entries(MODELS_BY_PROVIDER).map(([provider, list]) => [
         provider,
-        category: 'All Models',
-      })),
-    },
-  ])
-);
+        {
+          'All Models': list.map((value) => ({
+            value,
+            label: value,
+            description: '',
+            provider,
+            category: 'All Models',
+          })),
+        },
+      ])
+    );
 
-// Flatten all models for easy search
-const ALL_MODELS = Object.entries(MODELS_DATA).flatMap(([provider, categories]) =>
-  Object.entries(categories).flatMap(([category, models]) =>
-    models.map((model) => ({ ...model, provider, category }))
-  )
-);
+    const allModels = Object.entries(modelsData).flatMap(([provider, categories]) =>
+      Object.entries(categories).flatMap(([category, models]) =>
+        models.map((model) => ({ ...model, provider, category }))
+      )
+    );
 
-// Simple popular defaults (first item from some providers if available)
-const POPULAR_MODELS = [
-  'gpt-5-nano',
-  'claude-3-5-sonnet-latest',
-  'gemini-2.0-flash',
-  'grok-3-mini-fast',
-  'mistral-large-latest',
-  'deepseek-chat',
-]
-  .map((val) => ALL_MODELS.find((m) => m.value === val))
-  .filter(Boolean) as typeof ALL_MODELS;
-export default function ChatInterface() {
+    const popularModels = [
+      'gpt-5-nano',
+      'claude-3-5-sonnet-latest',
+      'gemini-2.0-flash',
+      'grok-3-mini-fast',
+      'mistral-large-latest',
+      'deepseek-chat',
+    ]
+      .map((val) => allModels.find((m) => m.value === val))
+      .filter(Boolean) as typeof allModels;
+
+    return { modelsData, allModels, popularModels };
+  }, []);
+};
+const ChatInterface = memo(() => {
+  const { modelsData, allModels, popularModels } = useModelsData();
+  const { measureRender } = usePerformanceMonitor('ChatInterface');
   const [username, setUsername] = useState<string>('');
   const [displayName, setDisplayName] = useState<string>('');
   const [displayAvatar, setDisplayAvatar] = useState<string>('');
@@ -76,7 +84,7 @@ export default function ChatInterface() {
   const [streamingMessageId, setStreamingMessageId] = useState<string | null>(null);
   const [enabledModels, setEnabledModels] = useState<string[]>(() => {
     const stored = localStorage.getItem('enabledModels');
-    return stored ? JSON.parse(stored) : POPULAR_MODELS.map(m => m.value);
+    return stored ? JSON.parse(stored) : popularModels.map(m => m.value);
   });
   const [customModels, setCustomModels] = useState<any[]>(() => {
     const saved = localStorage.getItem('customModels');
@@ -86,9 +94,7 @@ export default function ChatInterface() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
-  const {
-    toast
-  } = useToast();
+  const { toast } = useToast();
   useEffect(() => {
     // Initialize display profile from localStorage
     const initProfile = () => {
@@ -146,21 +152,44 @@ export default function ChatInterface() {
 
   // Estimate token count (rough approximation: 1 token ≈ 4 characters)
   const estimateTokens = (text: string) => Math.ceil(text.length / 4);
-  const handleNewChat = () => {
+  const handleNewChat = useCallback(() => {
     setMessages([]);
     setSessionTokens(0);
     setInputValue('');
     setIsLoading(false);
     setStreamingMessageId(null);
-  };
+  }, []);
 
-  // Merge ALL_MODELS with custom models
-  const allModelsWithCustom = [...ALL_MODELS, ...customModels];
+  // Memoized computations for better performance
+  const allModelsWithCustom = useMemo(() => [...allModels, ...customModels], [allModels, customModels]);
 
-  // Filter models based on enabled models
-  const filteredModelsData = Object.fromEntries(Object.entries(MODELS_DATA).map(([provider, categories]) => [provider, Object.fromEntries(Object.entries(categories).map(([category, models]) => [category, models.filter(model => enabledModels.includes(model.value))]).filter(([, models]) => models.length > 0))]).filter(([, categories]) => Object.keys(categories).length > 0));
-  const filteredAllModels = allModelsWithCustom.filter(model => enabledModels.includes(model.value));
-  const filteredPopularModels = POPULAR_MODELS.filter(model => enabledModels.includes(model.value));
+  const filteredModelsData = useMemo(() => 
+    Object.fromEntries(
+      Object.entries(modelsData)
+        .map(([provider, categories]) => [
+          provider, 
+          Object.fromEntries(
+            Object.entries(categories)
+              .map(([category, models]) => [
+                category, 
+                models.filter(model => enabledModels.includes(model.value))
+              ])
+              .filter(([, models]) => models.length > 0)
+          )
+        ])
+        .filter(([, categories]) => Object.keys(categories).length > 0)
+    ), [modelsData, enabledModels]
+  );
+
+  const filteredAllModels = useMemo(() => 
+    allModelsWithCustom.filter(model => enabledModels.includes(model.value)), 
+    [allModelsWithCustom, enabledModels]
+  );
+
+  const filteredPopularModels = useMemo(() => 
+    popularModels.filter(model => enabledModels.includes(model.value)), 
+    [popularModels, enabledModels]
+  );
   const handleSendMessage = async () => {
     if (!inputValue.trim() || isLoading) return;
     const userMessage: Message = {
@@ -226,23 +255,31 @@ export default function ChatInterface() {
       inputRef.current?.focus();
     }
   };
-  const handleKeyPress = (e: React.KeyboardEvent) => {
+  const handleKeyPress = useCallback((e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       handleSendMessage();
     }
-  };
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      handleSendMessage();
-    }
-  };
+  }, [handleSendMessage]);
 
-  const handleVoiceTranscript = (transcript: string) => {
+  const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSendMessage();
+    }
+  }, [handleSendMessage]);
+
+  const handleVoiceTranscript = useCallback((transcript: string) => {
     setInputValue(transcript);
     inputRef.current?.focus();
-  };
+  }, []);
+
+  // Measure render performance
+  useEffect(() => {
+    const endMeasure = measureRender();
+    return endMeasure;
+  });
+
   return <div className="flex flex-col h-screen bg-background">
       {/* Header */}
       <div className="flex-none border-b border-border bg-card/50 backdrop-blur-sm">
@@ -315,52 +352,15 @@ export default function ChatInterface() {
               </div>
             </div>}
 
-          {messages.map(message => <div key={message.id} className={`flex flex-col gap-1 animate-fade-in ${message.role === 'user' ? 'items-end' : 'items-start'}`}>
-              {message.role === 'assistant' && <div className="flex items-center gap-2 text-xs text-muted-foreground px-1">
-                  <span>{message.model || selectedModel}</span>
-                  <span>|</span>
-                  <span>{message.timestamp.toLocaleTimeString()}</span>
-                </div>}
-              <div className={`flex gap-3 ${message.role === 'user' ? 'flex-row-reverse' : 'flex-row'}`}>
-                {message.role === 'assistant' && <div className="flex-none">
-                    <div className="w-8 h-8 rounded-full bg-gradient-to-r from-primary to-accent flex items-center justify-center">
-                      <Bot className="h-4 w-4 text-white" />
-                    </div>
-                  </div>}
-                {message.role === 'user' && (
-                  <div className="flex-none">
-                    <Avatar className="h-8 w-8">
-                      {displayAvatar ? (
-                        <AvatarImage src={displayAvatar} alt={displayName || 'You'} />
-                      ) : (
-                        <AvatarFallback>{(displayName || 'Y').charAt(0).toUpperCase()}</AvatarFallback>
-                      )}
-                    </Avatar>
-                  </div>
-                )}
-
-                <Card className={`max-w-[85%] sm:max-w-[70%] ${message.role === 'user' ? 'bg-gradient-to-r from-primary to-accent text-primary-foreground' : 'bg-card border-border'}`}>
-                  <CardContent className="p-3 sm:p-4">
-                    <div className="prose prose-sm max-w-none dark:prose-invert text-sm sm:text-base prose-pre:bg-muted prose-pre:border prose-pre:border-border prose-pre:rounded-md prose-pre:p-3 prose-pre:overflow-x-auto prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:rounded prose-code:text-sm prose-code:font-mono">
-                      {message.content ? (
-                        <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content}</ReactMarkdown>
-                      ) : (
-                        message.isStreaming && <TypingIndicator />
-                      )}
-                    </div>
-                    {message.isStreaming && message.content && <div className="mt-2">
-                        <div className="inline-block w-2 h-4 bg-current animate-pulse" />
-                      </div>}
-                  </CardContent>
-                </Card>
-
-                {message.role === 'user' && <div className="flex-none">
-                    <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center">
-                      <User className="h-4 w-4" />
-                    </div>
-                  </div>}
-              </div>
-            </div>)}
+          {messages.map(message => (
+            <MessageItem
+              key={message.id}
+              message={message}
+              displayName={displayName}
+              displayAvatar={displayAvatar}
+              selectedModel={selectedModel}
+            />
+          ))}
 
           {isLoading && streamingMessageId === null && <div className="flex gap-3 animate-fade-in">
               <div className="flex-none">
@@ -414,4 +414,8 @@ export default function ChatInterface() {
         </div>
       </div>
     </div>;
-}
+});
+
+ChatInterface.displayName = 'ChatInterface';
+
+export default ChatInterface;

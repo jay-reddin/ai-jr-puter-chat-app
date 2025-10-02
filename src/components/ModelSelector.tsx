@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, memo, useMemo, useCallback } from 'react';
 import { Search, Sparkles, Zap, Brain, Code, Eye } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -45,7 +45,7 @@ const getProviderColor = (provider: string) => {
   };
   return colors[provider as keyof typeof colors] || 'bg-gray-500/10 text-gray-400 border-gray-500/20';
 };
-export function ModelSelector({
+export const ModelSelector = memo(function ModelSelector({
   selectedModel,
   onModelSelect,
   modelsData,
@@ -57,28 +57,37 @@ export function ModelSelector({
   const [openProviders, setOpenProviders] = useState<Set<string>>(new Set(['OpenAI', 'Anthropic']));
   const [showPopular, setShowPopular] = useState(true);
   const [isOpen, setIsOpen] = useState(false);
-  const toggleProvider = (provider: string) => {
-    const newOpenProviders = new Set(openProviders);
-    if (newOpenProviders.has(provider)) {
-      newOpenProviders.delete(provider);
-    } else {
-      newOpenProviders.add(provider);
-    }
-    setOpenProviders(newOpenProviders);
-  };
-  // Filter to only show enabled models
-  const filteredModels = allModels.filter(model => 
-    enabledModels.includes(model.value) && 
-    (model.label.toLowerCase().includes(searchTerm.toLowerCase()) || 
-     model.provider.toLowerCase().includes(searchTerm.toLowerCase()) || 
-     model.description?.toLowerCase().includes(searchTerm.toLowerCase()))
+  const toggleProvider = useCallback((provider: string) => {
+    setOpenProviders(prev => {
+      const newOpenProviders = new Set(prev);
+      if (newOpenProviders.has(provider)) {
+        newOpenProviders.delete(provider);
+      } else {
+        newOpenProviders.add(provider);
+      }
+      return newOpenProviders;
+    });
+  }, []);
+
+  // Memoized filtered models
+  const filteredModels = useMemo(() => 
+    allModels.filter(model => 
+      enabledModels.includes(model.value) && 
+      (model.label.toLowerCase().includes(searchTerm.toLowerCase()) || 
+       model.provider.toLowerCase().includes(searchTerm.toLowerCase()) || 
+       model.description?.toLowerCase().includes(searchTerm.toLowerCase()))
+    ), [allModels, enabledModels, searchTerm]
   );
   
-  const selectedModelInfo = allModels.find(m => m.value === selectedModel) || popularModels[0];
-  const handleModelSelect = (model: string) => {
+  const selectedModelInfo = useMemo(() => 
+    allModels.find(m => m.value === selectedModel) || popularModels[0], 
+    [allModels, selectedModel, popularModels]
+  );
+
+  const handleModelSelect = useCallback((model: string) => {
     onModelSelect(model);
     setIsOpen(false);
-  };
+  }, [onModelSelect]);
   return <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
         <Button variant="outline" className="w-full justify-between bg-secondary border-border hover:bg-secondary/80 text-center rounded-sm">
@@ -211,4 +220,4 @@ export function ModelSelector({
         </ScrollArea>
       </DialogContent>
     </Dialog>;
-}
+});
